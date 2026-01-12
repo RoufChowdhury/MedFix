@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="description" content="MedFix - Voice-first medication management app for Canadians">
+    <meta name="theme-color" content="#1a5f7a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MedFix - Medication Manager</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="app-icon">💊</span>
+                    MedFix
+                </h1>
+                <button class="settings-btn" aria-label="Settings" onclick="openSettings()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path
+                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Medication List View -->
+            <section id="medication-list-view" class="view active">
+                <div class="view-header">
+                    <h2>Your Medications</h2>
+                    <span id="med-count" class="badge">0</span>
+                </div>
+
+                <div class="filter-bar">
+                    <label class="filter-toggle">
+                        <input type="checkbox" id="show-inactive" onchange="toggleInactiveFilter()">
+                        <span class="filter-label">Show inactive</span>
+                    </label>
+                </div>
+
+                <div id="medications-container" class="medications-container">
+                    <!-- Empty state -->
+                    <div id="empty-state" class="empty-state">
+                        <div class="empty-icon">💊</div>
+                        <h3>No medications yet</h3>
+                        <p>Add your first medication by tapping the button below or using your voice.</p>
+                    </div>
+                    <!-- Medication cards will be inserted here -->
+                </div>
+
+                <!-- Add Medication FAB -->
+                <button class="fab" onclick="startAddMedication()" aria-label="Add medication">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                </button>
+            </section>
+
+            <!-- Add Medication Wizard -->
+            <section id="add-medication-view" class="view">
+                <div class="wizard-header">
+                    <button class="back-btn" onclick="cancelAddMedication()" aria-label="Go back">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                    </button>
+                    <h2>Add Medication</h2>
+                    <div class="wizard-progress">
+                        <span id="wizard-step">Step 1 of 6</span>
+                    </div>
+                </div>
+
+                <!-- Wizard Steps -->
+                <div class="wizard-content">
+                    <!-- Step 1: DIN Entry -->
+                    <div id="step-din" class="wizard-step active">
+                        <div class="step-header">
+                            <h3>Enter Drug Identification Number (DIN)</h3>
+                            <p class="step-description">Find the 8-digit DIN on your prescription label</p>
+                        </div>
+
+                        <div class="din-input-container">
+                            <div class="din-display" id="din-display">
+                                <span class="din-digit" data-index="0">_</span>
+                                <span class="din-digit" data-index="1">_</span>
+                                <span class="din-separator"></span>
+                                <span class="din-digit" data-index="2">_</span>
+                                <span class="din-digit" data-index="3">_</span>
+                                <span class="din-separator"></span>
+                                <span class="din-digit" data-index="4">_</span>
+                                <span class="din-digit" data-index="5">_</span>
+                                <span class="din-separator"></span>
+                                <span class="din-digit" data-index="6">_</span>
+                                <span class="din-digit" data-index="7">_</span>
+                            </div>
+
+                            <input type="text" id="din-input" class="din-hidden-input" inputmode="numeric"
+                                pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Enter 8-digit DIN">
+                        </div>
+
+                        <button id="voice-din-btn" class="voice-btn" onclick="startVoiceDIN()">
+                            <span class="voice-icon">🎤</span>
+                            <span>Speak DIN</span>
+                        </button>
+
+                        <div id="voice-feedback" class="voice-feedback hidden">
+                            <div class="listening-indicator">
+                                <span class="pulse"></span>
+                                <span class="pulse"></span>
+                                <span class="pulse"></span>
+                            </div>
+                            <p id="voice-text">Listening...</p>
+                        </div>
+
+                        <div id="din-lookup-status" class="lookup-status hidden">
+                            <div class="loader"></div>
+                            <span>Looking up medication...</span>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Medication Confirmation -->
+                    <div id="step-confirm" class="wizard-step">
+                        <div class="step-header">
+                            <h3>Is this your medication?</h3>
+                            <p class="step-description">We found this medication for DIN <span
+                                    id="confirmed-din"></span></p>
+                        </div>
+
+                        <div class="medication-card-preview">
+                            <div class="med-preview-header">
+                                <span class="med-icon">💊</span>
+                                <div class="med-preview-info">
+                                    <h4 id="preview-brand-name">--</h4>
+                                    <p id="preview-generic-name">--</p>
+                                </div>
+                            </div>
+                            <div class="med-preview-details">
+                                <div class="detail-row">
+                                    <span class="detail-label">Strength</span>
+                                    <span id="preview-strength" class="detail-value">--</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Form</span>
+                                    <span id="preview-form" class="detail-value">--</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Manufacturer</span>
+                                    <span id="preview-manufacturer" class="detail-value">--</span>
+                                </div>
+                            </div>
+                            <p class="source-citation">
+                                <span class="source-icon">✓</span>
+                                Source: Health Canada Drug Product Database
+                            </p>
+                        </div>
+
+                        <div class="confirm-buttons">
+                            <button class="btn-secondary" onclick="goToStep('din')">No, try again</button>
+                            <button class="btn-primary" onclick="goToStep('dosage')">Yes, continue</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Dosage & Frequency -->
+                    <div id="step-dosage" class="wizard-step">
+                        <div class="step-header">
+                            <h3>How do you take this medication?</h3>
+                            <p class="step-description">Enter your dosage and schedule</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dose-amount">Dose Amount</label>
+                            <div class="input-with-voice">
+                                <input type="text" id="dose-amount" placeholder="e.g., 1 tablet, 5 mL"
+                                    class="form-input">
+                                <button class="voice-input-btn" onclick="voiceInput('dose-amount')"
+                                    aria-label="Voice input">🎤</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="frequency">Frequency</label>
+                            <select id="frequency" class="form-select">
+                                <option value="">Select frequency...</option>
+                                <option value="once_daily">Once daily</option>
+                                <option value="twice_daily">Twice daily</option>
+                                <option value="three_times_daily">Three times daily</option>
+                                <option value="four_times_daily">Four times daily</option>
+                                <option value="every_12_hours">Every 12 hours</option>
+                                <option value="every_8_hours">Every 8 hours</option>
+                                <option value="once_weekly">Once weekly</option>
+                                <option value="as_needed">As needed (PRN)</option>
+                                <option value="custom">Custom...</option>
+                            </select>
+                        </div>
+
+                        <div id="custom-frequency-group" class="form-group hidden">
+                            <label for="custom-frequency">Custom Frequency</label>
+                            <input type="text" id="custom-frequency" placeholder="e.g., every 6 hours"
+                                class="form-input">
+                        </div>
+
+                        <div class="step-navigation">
+                            <button class="btn-secondary" onclick="goToStep('confirm')">Back</button>
+                            <button class="btn-primary" onclick="goToStep('schedule')">Continue</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Schedule -->
+                    <div id="step-schedule" class="wizard-step">
+                        <div class="step-header">
+                            <h3>When do you take it?</h3>
+                            <p class="step-description">Set your medication times</p>
+                        </div>
+
+                        <div class="time-slots" id="time-slots">
+                            <!-- Time slots will be dynamically generated -->
+                        </div>
+
+                        <button class="add-time-btn" onclick="addTimeSlot()">
+                            <span>+ Add another time</span>
+                        </button>
+
+                        <div class="form-group">
+                            <label>Take with food?</label>
+                            <div class="food-options">
+                                <button class="food-option" data-value="with_food" onclick="selectFoodOption(this)">
+                                    <span class="food-icon">🍽️</span>
+                                    <span>With food</span>
+                                </button>
+                                <button class="food-option" data-value="without_food" onclick="selectFoodOption(this)">
+                                    <span class="food-icon">💧</span>
+                                    <span>Empty stomach</span>
+                                </button>
+                                <button class="food-option" data-value="doesnt_matter" onclick="selectFoodOption(this)">
+                                    <span class="food-icon">✓</span>
+                                    <span>Doesn't matter</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="step-navigation">
+                            <button class="btn-secondary" onclick="goToStep('dosage')">Back</button>
+                            <button class="btn-primary" onclick="goToStep('details')">Continue</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 5: Additional Details -->
+                    <div id="step-details" class="wizard-step">
+                        <div class="step-header">
+                            <h3>Additional Information</h3>
+                            <p class="step-description">Optional details about your medication</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="indication">What is this medication for?</label>
+                            <div class="input-with-voice">
+                                <input type="text" id="indication" placeholder="e.g., blood pressure, cholesterol"
+                                    class="form-input">
+                                <button class="voice-input-btn" onclick="voiceInput('indication')"
+                                    aria-label="Voice input">🎤</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prescriber">Who prescribed it?</label>
+                            <div class="input-with-voice">
+                                <input type="text" id="prescriber" placeholder="e.g., Dr. Smith" class="form-input">
+                                <button class="voice-input-btn" onclick="voiceInput('prescriber')"
+                                    aria-label="Voice input">🎤</button>
+                            </div>
+                        </div>
+
+                        <div class="step-navigation">
+                            <button class="btn-secondary" onclick="goToStep('schedule')">Back</button>
+                            <button class="btn-primary" onclick="goToStep('refill')">Continue</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 6: Refill Tracking -->
+                    <div id="step-refill" class="wizard-step">
+                        <div class="step-header">
+                            <h3>Refill Tracking</h3>
+                            <p class="step-description">Help us remind you when to refill</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="last-fill-date">Last fill date</label>
+                            <input type="date" id="last-fill-date" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="quantity-dispensed">Quantity dispensed</label>
+                            <input type="number" id="quantity-dispensed" placeholder="e.g., 30" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="refills-remaining">Refills remaining</label>
+                            <input type="number" id="refills-remaining" placeholder="e.g., 3" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="pharmacy-name">Pharmacy name</label>
+                            <input type="text" id="pharmacy-name" placeholder="e.g., Shoppers Drug Mart"
+                                class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="pharmacy-phone">Pharmacy phone</label>
+                            <input type="tel" id="pharmacy-phone" placeholder="e.g., 613-555-0123" class="form-input">
+                        </div>
+
+                        <div class="step-navigation">
+                            <button class="btn-secondary" onclick="goToStep('details')">Back</button>
+                            <button class="btn-primary btn-save" onclick="saveMedication()">
+                                <span>Save Medication</span>
+                                <span class="save-icon">✓</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Medication Detail View -->
+            <section id="medication-detail-view" class="view">
+                <div class="detail-header">
+                    <button class="back-btn" onclick="showMedicationList()" aria-label="Go back">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                    </button>
+                    <h2 id="detail-title">Medication Details</h2>
+                    <button class="edit-btn" onclick="editMedication()" aria-label="Edit">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="medication-detail-content" class="detail-content">
+                    <!-- Content populated by JavaScript -->
+                </div>
+
+                <div class="detail-actions">
+                    <button class="action-btn refill-btn" onclick="requestRefill()">
+                        <span class="action-icon">📞</span>
+                        <span>Request Refill</span>
+                    </button>
+                    <button id="toggle-active-btn" class="action-btn toggle-btn" onclick="toggleMedicationActive()">
+                        <span class="action-icon" id="toggle-icon">✓</span>
+                        <span id="toggle-text">Active</span>
+                    </button>
+                    <button class="action-btn remove-btn" onclick="removeMedication()">
+                        <span class="action-icon">🗑️</span>
+                        <span>Remove</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- Refill Request Modal -->
+        <div id="refill-modal" class="modal hidden">
+            <div class="modal-backdrop" onclick="closeRefillModal()"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Request Refill</h3>
+                    <button class="close-btn" onclick="closeRefillModal()" aria-label="Close">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="refill-options">
+                        <button class="refill-option" onclick="refillByPhone()">
+                            <span class="refill-icon">📞</span>
+                            <span class="refill-label">Call Pharmacy</span>
+                            <span class="refill-desc">We'll prepare the call script for you</span>
+                        </button>
+                        <button class="refill-option" onclick="refillByEmail()">
+                            <span class="refill-icon">📧</span>
+                            <span class="refill-label">Email Request</span>
+                            <span class="refill-desc">Send a templated email</span>
+                        </button>
+                        <button class="refill-option" onclick="refillBySMS()">
+                            <span class="refill-icon">💬</span>
+                            <span class="refill-label">Text Message</span>
+                            <span class="refill-desc">Send a SMS to pharmacy</span>
+                        </button>
+                    </div>
+                    <p class="refill-disclaimer">
+                        ⚠️ MedFix does not guarantee refill completion. Please confirm with your pharmacy.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="modal hidden">
+            <div class="modal-backdrop" onclick="closeSettings()"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Settings</h3>
+                    <button class="close-btn" onclick="closeSettings()" aria-label="Close">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="settings-group">
+                        <h4>Accessibility</h4>
+                        <label class="setting-toggle">
+                            <span>Large Text</span>
+                            <input type="checkbox" id="setting-large-text" onchange="toggleLargeText()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <label class="setting-toggle">
+                            <span>High Contrast</span>
+                            <input type="checkbox" id="setting-high-contrast" onchange="toggleHighContrast()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-group">
+                        <h4>Notifications</h4>
+                        <label class="setting-toggle">
+                            <span>Medication Reminders</span>
+                            <input type="checkbox" id="setting-reminders" checked onchange="toggleReminders()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <label class="setting-toggle">
+                            <span>Refill Alerts</span>
+                            <input type="checkbox" id="setting-refill-alerts" checked onchange="toggleRefillAlerts()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-group">
+                        <h4>Data</h4>
+                        <button class="settings-btn-action" onclick="exportData()">📤 Export Data</button>
+                        <button class="settings-btn-action danger" onclick="clearAllData()">🗑️ Clear All Data</button>
+                    </div>
+                    <div class="settings-footer">
+                        <p class="privacy-note">
+                            🔒 Your data is stored locally on your device and never sent to external servers.
+                        </p>
+                        <p class="version">MedFix v1.0.0 • Made in Canada 🇨🇦</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
